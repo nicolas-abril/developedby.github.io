@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -64 648 648">
+  <!-- Tab icon: the site's crow (after the Font Awesome Free "crow", CC BY 4.0). -->
+  <style>g{fill:#b30000}@media (prefers-color-scheme: dark){g{fill:#c299fc}}</style>
+  <mask id="eye"><rect x="-10" y="-70" width="660" height="660" fill="#fff"/><circle cx="456" cy="88" r="26" fill="#000"/></mask>
+  <g mask="url(#eye)">
+    <path d="M250 345L305.8 497.1c5 12.3 19.1 18.1 31.3 13.1s18.1-19.1 13.1-31.3L318 345Z"/>
+    <path d="M380 150L12.5 390.6c-14 10.8-16.6 30.9-5.9 44.9s30.9 16.6 44.9 5.9L126.1 384H404.2C484.9 354.1 544 280 544 192C544 165 530 140 495 128C450 112 410 125 380 150Z"/>
+    <path d="M345 345L401.8 497.2c5 12.3 19.1 18.1 31.3 13.1s18.1-19.1 13.1-31.3L413 345Z"/>
+    <circle cx="456" cy="88" r="88"/>
+    <path d="M500 32H574C603.4 32 629 52 636.1 80.5L633 90L512 97Z"/>
+    <path d="M512 93L634 86C631 95 628.5 98.5 624.5 99.9L544 120L512 112Z"/>
+  </g>
+</svg>

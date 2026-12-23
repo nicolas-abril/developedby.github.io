@@ -20,32 +20,51 @@
   const root = document.documentElement;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // --- Sound: one real caw per page load --------------------------------------
-  const sound = new Audio(new URL('sounds/caw.mp3?v=4', document.currentScript.src).href); // bump v when the file changes
-  sound.preload = 'auto';
-  let soundPlayed = false;
-  // Browsers only let a page play sound once the visitor has interacted with
-  // it, and some (Firefox, Brave) only when play() starts inside the click
-  // itself. So on the first click or key press we start the sound muted and
-  // stop it at once: from then on this audio element may play at any time.
-  let unlocked = null;
+  // --- Sound: a real caw -----------------------------------------------------
+  // Browsers only allow sound after the visitor interacts with the page, and
+  // some (Safari, Firefox) only count it when the audio is started or resumed
+  // inside that very click. So every click/tap/key press resumes a Web Audio
+  // context (and plays one silent sample in it); once running, the context can
+  // play the caw at any later moment, e.g. when the crow finishes a move.
+  const soundUrl = new URL('sounds/caw.mp3?v=4', document.currentScript.src).href; // bump v when the file changes
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let actx = null, cawBuffer = null, cawLoad = null, soundPlayed = false;
   function unlockSound() {
-    if (unlocked) return;
-    sound.muted = true;
-    unlocked = Promise.resolve(sound.play())
-      .then(() => sound.pause())
-      .catch(() => { unlocked = null; })
-      .finally(() => { sound.muted = false; sound.currentTime = 0; });
+    if (!AC) return;
+    try {
+      if (!actx) {
+        actx = new AC();
+        cawLoad = fetch(soundUrl)
+          .then((r) => r.arrayBuffer())
+          .then((data) => new Promise((ok, fail) => actx.decodeAudioData(data, ok, fail)))
+          .then((b) => { cawBuffer = b; })
+          .catch(() => {});
+      }
+      if (actx.state !== 'running') actx.resume();
+      const blip = actx.createBufferSource();
+      blip.buffer = actx.createBuffer(1, 1, 22050);
+      blip.connect(actx.destination);
+      blip.start(0);
+    } catch (e) {}
   }
-  window.addEventListener('pointerdown', unlockSound, { capture: true });
-  window.addEventListener('keydown', unlockSound, { capture: true });
-
+  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) {
+    window.addEventListener(ev, unlockSound, { capture: true, passive: true });
+  }
+  function htmlAudioCaw() {
+    try { const a = new Audio(soundUrl); a.play().catch(() => {}); } catch (e) {}
+  }
   function playSound(again) {
     if (soundPlayed && !again) return;
-    Promise.resolve(unlocked)
-      .then(() => { sound.currentTime = 0; return sound.play(); })
-      .then(() => { soundPlayed = true; })
-      .catch(() => {}); // still blocked: the next click will try again
+    if (!actx) { htmlAudioCaw(); return; } // no interaction yet (or no Web Audio)
+    Promise.resolve(cawLoad).then(() => {
+      if (!cawBuffer) { htmlAudioCaw(); return; }
+      if (actx.state !== 'running') actx.resume();
+      const src = actx.createBufferSource();
+      src.buffer = cawBuffer;
+      src.connect(actx.destination);
+      src.start(0);
+      soundPlayed = true;
+    });
   }
 
   function say(el, text, ms) {
@@ -372,8 +391,13 @@
   async function idleLoop(c, moves) {
     for (;;) {
       const until = performance.now() + rand(1200, 3200);
-      while (performance.now() < until && !c.wantsCaw) await sleep(80);
+      while (performance.now() < until && !c.wantsCaw && !c.next) await sleep(80);
       if (c.busy || document.hidden) continue;
+      if (c.next) {
+        const move = c.next; c.next = null; c.busy = true;
+        try { await move(); } finally { c.busy = false; }
+        continue;
+      }
       if (c.wantsCaw) {
         c.wantsCaw = false; c.busy = true;
         try { await caw(c, 'always'); } finally { c.busy = false; }
@@ -782,41 +806,87 @@
       });
     };
 
-    // Visit the message box: stand on its top edge above some letters, peck
-    // them, and sometimes eat one (it becomes a space).
+    // Visit the message box: stand on its top edge above a letter of the first
+    // line, peck it, and sometimes eat it (it becomes a space). Clicking the
+    // crow there makes it hop to another letter of the line and caw; it keeps
+    // pecking as long as you keep it busy, and never leaves the line for that.
+    let onText = false;
+    const waitOrClick = async (ms) => {
+      const end = performance.now() + ms;
+      while (performance.now() < end && !c.wantsCaw) await sleep(40);
+    };
     const visitText = async () => {
       const chars = visibleChars(text);
       if (!chars.length) return peckButton();
-      const box = () => text.getBoundingClientRect();
-      const standAbove = (ch, face) => {
-        const p = c.peckPlan(face, ch.y - box().top, BEAK);
-        return { plan: p, at: () => { const r = box(); return [r.left + ch.rx - p.dx, r.top + 1]; } };
-      };
-      let face = Math.random() < 0.5 ? 1 : -1;
-      let ch = chars[Math.floor(rand(0, chars.length))];
-      let stand = standAbove(ch, face);
-      await fly(c, stand.at, { ms: 1100, lift: 40 });
-      await faceTo(c, face);
-      for (let n = 0, visits = 1 + Math.floor(rand(0, 3)); n < visits; n++) {
-        const typingNow = Date.now() - lastInput < 1500;
-        if (!typingNow && Math.random() < 0.4) {
-          await eatLetter(c, text, ch, stand.plan);
-        } else {
-          await peck(c, stand.plan, 1 + Math.floor(rand(0, 3)));
-        }
-        await sleep(rand(300, 800));
-        const next = visibleChars(text);
-        if (!next.length || n === visits - 1) break;
-        ch = next[Math.floor(rand(0, next.length))];
-        face = Math.random() < 0.7 ? face : -face;
-        stand = standAbove(ch, face);
-        await jumpTo(c, stand.at, 420);
+      onText = true;
+      try {
+        const box = () => text.getBoundingClientRect();
+        const standAbove = (ch, face) => {
+          const p = c.peckPlan(face, ch.y - box().top, BEAK);
+          return { plan: p, at: () => { const r = box(); return [r.left + ch.rx - p.dx, r.top + 1]; } };
+        };
+        let face = Math.random() < 0.5 ? 1 : -1;
+        let ch = chars[Math.floor(rand(0, chars.length))];
+        let stand = standAbove(ch, face);
+        await fly(c, stand.at, { ms: 1100, lift: 40 });
         await faceTo(c, face);
+        let rounds = 3 + Math.floor(rand(0, 3));
+        while (rounds-- > 0) {
+          const now = visibleChars(text);
+          if (!now.length) break;
+          if (c.wantsCaw) {
+            // Shooed: hop to a letter elsewhere on the line, then caw.
+            c.wantsCaw = false;
+            const far = now.filter((o) => Math.abs(o.rx - ch.rx) > 40);
+            const pool = far.length ? far : now;
+            ch = pool[Math.floor(rand(0, pool.length))];
+            face = Math.random() < 0.5 ? 1 : -1;
+            stand = standAbove(ch, face);
+            await jumpTo(c, stand.at, 420);
+            await faceTo(c, face);
+            await caw(c, 'always');
+            rounds = Math.max(rounds, 3);
+            await waitOrClick(rand(200, 500));
+            continue;
+          }
+          // The letter under the beak may have changed as the visitor typed.
+          ch = now.reduce((best, o) => (Math.abs(o.rx - ch.rx) < Math.abs(best.rx - ch.rx) ? o : best));
+          stand = standAbove(ch, face);
+          c.P.anchor = stand.at;
+          const typingNow = Date.now() - lastInput < 1500;
+          if (!typingNow && Math.random() < 0.4) {
+            await eatLetter(c, text, ch, stand.plan);
+          } else {
+            await peck(c, stand.plan, 1 + Math.floor(rand(0, 3)));
+          }
+          await waitOrClick(rand(300, 800));
+          if (c.wantsCaw || rounds === 0) continue;
+          // Walk along the line to another letter.
+          const next = visibleChars(text);
+          if (!next.length) break;
+          ch = next[Math.floor(rand(0, next.length))];
+          face = Math.random() < 0.7 ? face : -face;
+          stand = standAbove(ch, face);
+          await jumpTo(c, stand.at, 420);
+          await faceTo(c, face);
+        }
+        await waitOrClick(400);
+        if (c.wantsCaw) { c.wantsCaw = false; await caw(c, 'always'); }
+        await fly(c, buttonAt, { ms: 1100, lift: 30 });
+        await faceTo(c, -1);
+      } finally {
+        onText = false;
       }
-      await sleep(400);
-      await fly(c, buttonAt, { ms: 1100, lift: 30 });
-      await faceTo(c, -1);
     };
+
+    // As soon as a few letters are written, the crow comes to see.
+    let lastVisit = 0;
+    text.addEventListener('input', () => {
+      if (onText || c.next || Date.now() - lastVisit < 6000) return;
+      if (visibleChars(text).length < 3) return;
+      lastVisit = Date.now();
+      c.next = visitText;
+    });
 
     return {
       spot: buttonAt,
@@ -824,7 +894,7 @@
       moves: [
         ...share(commonMoves(c), 0.45),
         [0.3, peckButton],
-        [0.25, () => (text.value.trim() ? visitText() : peckButton())],
+        [0.25, () => (visibleChars(text).length ? visitText() : peckButton())],
       ],
     };
   }
@@ -855,14 +925,15 @@
     document.body.appendChild(m);
     const r = text.getBoundingClientRect();
     const lineH = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
-    const firstLine = parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
+    // offsetTop counts from inside the border, so the first line starts at paddingTop.
+    const firstLine = parseFloat(cs.paddingTop);
     const out = [];
     spans.forEach((sp, i) => {
       if (!/\S/.test(v[i])) return;
       const top = sp.offsetTop - text.scrollTop;
       const rx = sp.offsetLeft + sp.offsetWidth / 2;
-      if (top < firstLine - 1 || top > firstLine + lineH * 1.5) return;
-      if (rx < 12 || rx > r.width - 12) return;
+      if (top < firstLine - 1 || top > firstLine + lineH * 0.5) return;
+      if (rx < 6 || rx > r.width - 6) return;
       out.push({ i, char: v[i], rx, x: r.left + rx, y: r.top + top + sp.offsetHeight / 2 });
     });
     m.remove();
