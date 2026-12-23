@@ -743,9 +743,9 @@ label input {
 }
 
 /* --- Crow ----------------------------------------------------------------- */
-/* Without JS the crow stands still and its bubble is CSS-only: it shows on
-   hover/focus and once, --caw-delay after load. With JS, crow.js animates it
-   (class .actor) and shows the bubble (class .cawing) whenever it caws. */
+/* Without JS the crow stands still and its bubble is CSS-only: it shows when
+   the crow is clicked. With JS, crow.js animates it (class .actor) and shows
+   the bubble (class .cawing) whenever it caws. */
 .crow-corner {
   position: fixed;
   bottom: 20px;
@@ -755,7 +755,6 @@ label input {
   height: 1em;
   font-size: 2.6em;
   margin: 0;
-  --caw-delay: 0.2s;
 }
 .crow {
   position: relative;
@@ -766,6 +765,20 @@ label input {
   cursor: pointer;
   margin: 0;
   outline: none;
+}
+/* crow.js moves the animated crow into this page-sized layer. */
+.crow-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  margin: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: 1001;
+}
+.crow-stage .crow {
+  pointer-events: auto;
 }
 .crow.actor {
   position: fixed;
@@ -819,10 +832,6 @@ label input {
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s, visibility 0.2s;
-  animation: caw-once 1.5s ease var(--caw-delay, 2s) 1 both;
-}
-.js .crow-bubble {
-  animation: none;
 }
 /* little tail pointing at the crow */
 .crow-bubble::before {
@@ -834,21 +843,14 @@ label input {
   border: 4px solid transparent;
   border-right-color: var(--text-color);
 }
-/* Without JS the bubble also shows on hover/focus; with JS only when it caws. */
-:root:not(.js) .crow:hover .crow-bubble,
-:root:not(.js) .crow:focus-visible .crow-bubble,
+/* Without JS the bubble shows when the crow is clicked (it takes focus);
+   with JS whenever it caws. */
+:root:not(.js) .crow:focus .crow-bubble,
 .crow.cawing .crow-bubble {
   /* !important beats the animation without restarting it on mouse leave */
   opacity: 1 !important;
   visibility: visible !important;
 }
-@keyframes caw-once {
-  0%   { opacity: 0; visibility: visible; }
-  12%  { opacity: 1; visibility: visible; }
-  85%  { opacity: 1; visibility: visible; }
-  100% { opacity: 0; visibility: hidden; }
-}
-
 /* The dot of "nicolas." once the crow picks it up (made by crow.js). */
 .dot-token {
   position: fixed;
@@ -889,8 +891,7 @@ label input {
   white-space: pre;
 }
 .contact-form button.pecked {
-  /* Pressed look that doesn't move the button (the crow stands on its edge). */
-  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.25);
+  transform: translate(-2px, 1px);
 }
 
 /* Page changes: a short cross-fade, and "nicolas" slides into the nav (CSS
@@ -1032,7 +1033,6 @@ body.home {
   height: 1em;
   font-size: 4.2em;
   margin-top: var(--line-height);
-  --caw-delay: 2s;
 }
 /* let the crow fly in from outside the narrow column */
 html:has(body.home) {

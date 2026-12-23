@@ -15,7 +15,6 @@
 // Clicking the crow makes it caw (bubble, open beak and sound) as soon as it
 // finishes its current move. On its own, the home crow caws with sound once.
 (function () {
-  const FIRST_CAW_FALLBACK_MS = 2000; // reduced motion: caw this long after load
 
   const root = document.documentElement;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -155,6 +154,7 @@
       anchor: null, ax: 0, ay: 0,
     };
     let u0 = 1;
+    let pinned = true;
     const measure = () => { u0 = (el.offsetWidth || 60) / 640; };
 
     const poseM = (p = P) => about(FEET, mul(R(p.rot), S(p.face * (1 + 0.08 * p.sq), 1 - 0.16 * p.sq)));
@@ -227,7 +227,14 @@
           P.flap = 10 + 45 * Math.sin(P.phase);
         }
         const k = P.s / u0;
-        el.style.transform = `translate(${P.x - P.s * FEET[0]}px, ${P.y - P.s * FEET[1]}px) scale(${k})`;
+        // Perched on something that scrolls with the page (a button, a post...),
+        // the crow is placed in page coordinates, so the browser scrolls it
+        // together with that thing. Perched in the fixed corner, or before it
+        // perches anywhere, it is placed in viewport coordinates.
+        if (P.anchor) pinned = !!(P.anchor.fixed && P.anchor.fixed());
+        const sx = pinned ? 0 : window.scrollX, sy = pinned ? 0 : window.scrollY;
+        el.style.position = pinned ? 'fixed' : 'absolute';
+        el.style.transform = `translate(${P.x - P.s * FEET[0] + sx}px, ${P.y - P.s * FEET[1] + sy}px) scale(${k})`;
         parts.pose.setAttribute('transform', mstr(poseM()));
         parts.head.setAttribute('transform', mstr(headM()));
         parts.legB.setAttribute('transform', mstr(about(HIP_B, R(P.legB))));
@@ -415,9 +422,13 @@
   }
 
   // --- Where things are -------------------------------------------------------
-  const restOf = (box) => () => {
-    const r = box.getBoundingClientRect();
-    return [r.left + (r.width * FEET[0]) / 640, r.bottom];
+  const restOf = (box) => {
+    const at = () => {
+      const r = box.getBoundingClientRect();
+      return [r.left + (r.width * FEET[0]) / 640, r.bottom];
+    };
+    at.fixed = () => getComputedStyle(box).position === 'fixed';
+    return at;
   };
   const pxPerUnit = (box) => box.getBoundingClientRect().width / 640;
 
@@ -550,8 +561,7 @@
     const ground = c.peckAt(P.face, place.dx, -dot.size.h, TIP);
     await sleep(150);
 
-    // 5. Caw, then hang around the dot.
-    await caw(c, true);
+    // 5. Hang around the dot.
     c.busy = false;
     const peckDot = () => peck(c, ground, 2 + Math.floor(rand(0, 2)));
     idleLoop(c, [
@@ -571,7 +581,6 @@
       [0.16, () => hop(c, { turn: Math.random() < 0.4 })],
       [0.16, () => peck(c, groundPeck(), 2 + Math.floor(rand(0, 3)))],
       [0.14, () => scratch(c)],
-      [0.10, () => caw(c, false)],
       [0.08, async () => { await hop(c); await hop(c, { turn: true }); }],
     ];
   }
@@ -784,7 +793,6 @@
       await sleep(300);
       await fly(c, cornerAt, { ms: 1500, lift: 60 });
       await faceTo(c, 1);
-      await caw(c, false);
     }
 
     return { spot: cornerAt, face: 1, corner: true, run, moves: commonMoves(c) };
@@ -1005,7 +1013,6 @@
     }
     if (page.face) { await sleep(250); await faceTo(c, page.face); }
     await sleep(300);
-    say(c.el, 'Caw!', 1400);
     if (page.run) { await sleep(600); await page.run(); }
     c.busy = false;
     idleLoop(c, page.moves);
@@ -1021,14 +1028,28 @@
     if (reduceMotion || typeof requestAnimationFrame !== 'function') {
       el.addEventListener('click', () => { unlockSound(); say(el, 'Caw!'); playSound('always'); });
       root.classList.remove('crow-pending');
-      setTimeout(() => { say(el, 'Caw!'); if (isHome) playSound(); }, FIRST_CAW_FALLBACK_MS);
       return;
     }
 
+    // Move the crow to a stage spanning the page, so it can be placed in page
+    // coordinates (and scroll with the page) or fixed on screen. The stage
+    // copies the box's font size, so the crow keeps its size.
+    const stage = document.createElement('div');
+    stage.className = 'crow-stage';
+    document.body.prepend(stage);
+    const fitStage = () => {
+      stage.style.fontSize = getComputedStyle(box).fontSize;
+      stage.style.height = '0';
+      stage.style.height = document.documentElement.scrollHeight + 'px';
+    };
+    fitStage();
+    stage.appendChild(el);
     el.classList.add('actor');
     const c = Crow(el);
-    c.measure();
-    window.addEventListener('resize', c.measure);
+    const remeasure = () => { fitStage(); c.measure(); };
+    remeasure();
+    window.addEventListener('resize', remeasure);
+    if (window.ResizeObserver) new ResizeObserver(fitStage).observe(document.body);
     actors.push(c);
     rememberOnLeave(c);
     // Click: caw (with sound) right after the current move.
@@ -1041,6 +1062,8 @@
       console.error(err);
       el.classList.remove('actor');
       el.style.transform = '';
+      el.style.position = '';
+      box.appendChild(el);
       root.classList.remove('crow-pending');
     });
   });
