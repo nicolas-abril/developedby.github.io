@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   const themeToggle = document.getElementById('theme-toggle');
   const themeIcon = document.getElementById('theme-icon');
+  if (!themeToggle || !themeIcon) return;
   const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
 
   function setThemeIcon(isDark) {

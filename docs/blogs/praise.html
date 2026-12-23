@@ -1,46 +1,50 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
-<script>
-  (function() {
-    try {
-      var theme = localStorage.getItem('theme');
-      if (
-        theme === 'dark' ||
-        (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)
-      ) {
-        document.documentElement.classList.add('dark-theme');
-      }
-    } catch (e) {}
-  })();
-  </script>
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <meta name="author" content="Oskar Wickström" />
   <title>nicolas.</title>
+  <script>
+    // Runs before paint: marks JS as available and applies the saved theme.
+    (function() {
+      var root = document.documentElement;
+      root.classList.add('js');
+      // crow.js places the crow before showing it; if it never loads, show it anyway.
+      root.classList.add('crow-pending');
+      setTimeout(function() { root.classList.remove('crow-pending'); }, 2500);
+      try {
+        var theme = localStorage.getItem('theme');
+        if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          root.classList.add('dark-theme');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="../src/reset.css" />
   <link rel="stylesheet" href="../src/index.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <script src="../src/theme.js"></script>
+  <script src="../src/theme.js" defer></script>
+  <script src="../src/crow.js" defer></script>
 </head>
-<body>
+<body class="page-post">
   <nav class="main-nav">
     <div class="nav-left">
       <a href="../index.html">nicolas</a>
     </div>
     <div class="nav-right">
-      <a href="../index.html">home</a>
+      <a href="../about.html">about</a>
       <a href="../blog.html">blog</a>
       <a href="../projects.html">projects</a>
-      <a href="https://github.com/developedby" target="_blank" aria-label="GitHub"><i class="fab fa-github"></i></a>
-      <a href="https://discord.com/invite/higherorderco" target="_blank" aria-label="Discord"><i class="fab fa-discord"></i></a>
+      <a href="../contact.html">contact</a>
+      <a href="https://github.com/nicolas-abril" target="_blank" aria-label="GitHub"><i class="fab fa-github"></i></a>
+      <a href="https://discord.com/users/204040567859052544" target="_blank" rel="noopener" aria-label="Discord"><i class="fab fa-discord"></i></a>
       <button id="theme-toggle" aria-label="Toggle theme">
         <i id="theme-icon" class="fas fa-moon"></i>
       </button>
     </div>
   </nav>
-<div class="post-date">April 19, 2022</div>
+<div class="blog-post">
+  <div class="post-date">April 19, 2022</div>
   <h2 id="blog-post-title">Praising my intern once again</h2>
   <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla mattis lacinia tellus, id cursus eros tempor sit amet. Duis est magna, imperdiet at vehicula in, elementum non lacus. Suspendisse quis congue sapien, vel aliquet dui. Aenean nisl augue, tristique ac nulla quis, pellentesque tristique felis. Ut sollicitudin, justo a iaculis sodales, ipsum orci mollis ipsum, eget aliquet ante elit at massa. Pellentesque rhoncus bibendum elit, et convallis elit efficitur in. Suspendisse placerat vehicula commodo. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aliquam ultrices velit id rutrum pellentesque. Sed efficitur auctor leo, vel accumsan elit finibus convallis.</p>
   <p>Etiam finibus, nisi at vehicula suscipit, est urna fermentum lacus, porta egestas lacus tortor at mi. Nullam nec nibh euismod, sodales sapien vitae, lobortis metus. Nulla sed turpis quis libero semper porttitor a ut neque. Donec congue blandit pretium. In ac dui eros. Curabitur leo nulla, convallis at gravida id, viverra vel sem. Maecenas at ligula dictum, mollis ipsum laoreet, suscipit felis. Morbi tempus leo eget felis molestie egestas. Curabitur ultrices convallis orci in pellentesque. Integer auctor sodales ligula, id volutpat lacus blandit ut. Cras ultrices vulputate hendrerit. Aenean pretium varius viverra. Cras sed nulla vel arcu facilisis tristique. Duis nec enim vitae mi scelerisque mollis. Sed ultrices, massa et elementum molestie, eros elit mollis sem, eget porta nisl lorem eget nibh.</p>
@@ -48,18 +52,14 @@
   <span class="signature">– nicolas</span>
 </div>
 
-
-</br>
-</br>
-<script src="../src/index.js"></script>
-<footer class="site-footer" style="text-align: center; margin-top: 2em;">
+<footer class="site-footer" style="text-align: center;">
   <div class="footer-content" style="display: flex; flex-direction: column; align-items: center; gap: 0.1em;">
     <span class="footer-signature" style="display: block; margin-bottom: 0.1em;">
-      <i class="fas fa-feather-alt"></i> Crafted by 
+      <i class="fas fa-feather-alt"></i> Crafted by
       <strong>
         <a href="https://github.com/In-Veritas" target="_blank" style="color:inherit;text-decoration:none;">Gabriel Vérité</a>
       </strong> and <strong>
-        <a href="https://github.com/developedby" target="_blank" style="color:inherit;text-decoration:none;">Nicolas Abril</a>
+        <a href="https://github.com/nicolas-abril" target="_blank" style="color:inherit;text-decoration:none;">Nicolas Abril</a>
       </strong>
       <i class="fas fa-feather-alt"></i>
     </span>
@@ -67,82 +67,32 @@
       <a href="https://github.com/developedby/developedby.github.io" target="_blank" aria-label="GitHub Repository" style="color:inherit;text-decoration:none;">
         This website runs on intern blood and tears. &mdash;
         View Source <i class="fab fa-github"></i>
-      </a> 
+      </a>
     </span>
   </div>
 </footer>
-<div style="position: fixed; bottom: 20px; left: 20px; z-index: 1000; font-size: 2em; color: #222; opacity: 0.7;">
-  <span style="position: relative; display: inline-block; cursor: default;">
-    <i class="fas fa-crow"></i>
-    <span id="crow-tooltip" style="visibility: hidden; width: 50px; color: #fff; text-align: center; border-radius: 6px; padding: 2px 6px; position: absolute; left: 120%; bottom: 50%; transform: translateY(50%); opacity: 0; transition: opacity 0.2s; font-size: 0.6em; white-space: nowrap;">
-      Caw!
-    </span>
+<div class="crow-corner">
+  <span class="crow" tabindex="0" role="img" aria-label="A crow">
+    <svg class="crow-svg" viewBox="0 0 640 512" aria-hidden="true" focusable="false">
+      <!-- Drawn after the Font Awesome Free "crow" (CC BY 4.0, https://fontawesome.com/license/free),
+           split into parts so crow.js can move them. Without JS it is a still crow. -->
+      <g class="crow-pose">
+        <g class="crow-leg-back"><path d="M250 345L305.8 497.1c5 12.3 19.1 18.1 31.3 13.1s18.1-19.1 13.1-31.3L318 345Z"/></g>
+        <path class="crow-body" d="M380 150L12.5 390.6c-14 10.8-16.6 30.9-5.9 44.9s30.9 16.6 44.9 5.9L126.1 384H404.2C484.9 354.1 544 280 544 192C544 165 530 140 495 128C450 112 410 125 380 150Z"/>
+        <g class="crow-leg-front"><path d="M345 345L401.8 497.2c5 12.3 19.1 18.1 31.3 13.1s18.1-19.1 13.1-31.3L413 345Z"/></g>
+        <g class="crow-head">
+          <circle cx="456" cy="88" r="88"/>
+          <path class="crow-beak-upper" d="M500 32H574C603.4 32 629 52 636.1 80.5L633 90L512 97Z"/>
+          <g class="crow-jaw"><path d="M512 93L634 86C631 95 628.5 98.5 624.5 99.9L544 120L512 112Z"/></g>
+          <circle class="crow-eye" cx="456" cy="88" r="24"/>
+        </g>
+        <path class="crow-wing-folded" d="M405 150C470 190 488 290 412 343C345 383 235 372 150 346L360 170Z"/>
+        <path class="crow-wing" d="M405 145C350 90 240 70 130 85C70 93 45 120 60 140L112 140 96 166 152 162 142 190 202 183 204 206C280 226 340 228 405 214Z"/>
+      </g>
+    </svg>
+    <span class="crow-bubble" aria-hidden="true">Caw!</span>
   </span>
 </div>
-<script>
-  const crowIcon = document.querySelector('.fa-crow').parentElement;
-  const tooltip = document.getElementById('crow-tooltip');
-  const facts = [
-    'Pure functions always return the same output for the same input.',
-    'Immutability helps prevent unexpected side effects.',
-    'Higher-order functions can take other functions as arguments or return them.',
-    'Referential transparency means expressions can be replaced with their values.',
-    'Lazy evaluation lets you compute values only when needed.',
-    'Pattern matching makes code more expressive and concise.',
-    'Recursion is often preferred over loops in functional languages.',
-    'Type inference lets the compiler deduce types automatically.',
-    'Algebraic data types allow for powerful and flexible data modeling.',
-    'Function composition lets you build complex logic from simple functions.',
-    'Currying transforms a function with multiple arguments into a sequence of functions.',
-    'Monads help manage side effects in a pure way.',
-    'Functors allow you to map over wrapped values.',
-    'Tail call optimization enables efficient recursion.',
-    'Lambda calculus is the theoretical foundation of functional programming.',
-    'Declarative style focuses on what to do, not how to do it.',
-    'Category theory inspires many functional programming concepts.',
-    'Persistent data structures never change after they are created.',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Try programming in Bend!',
-    'HOC HOC HOC!!!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!',
-    'Caw!'
-  ];
-  window.addEventListener('DOMContentLoaded', () => {
-  tooltip.textContent = 'Caw!';
-  tooltip.style.visibility = 'visible';
-  tooltip.style.opacity = '1';
-  // Start fade out after 1.3s, finish at 1.5s
-  setTimeout(() => {
-    tooltip.style.opacity = '0';
-  }, 1300);
-  setTimeout(() => {
-    tooltip.style.visibility = 'hidden';
-  }, 1500);
-});
-  crowIcon.addEventListener('mouseenter', () => {
-    tooltip.textContent = facts[Math.floor(Math.random() * facts.length)];
-    tooltip.style.visibility = 'visible';
-    tooltip.style.opacity = '1';
-  });
-  crowIcon.addEventListener('mouseleave', () => {
-    tooltip.style.visibility = 'hidden';
-    tooltip.style.opacity = '0';
-  });
-</script>
-</body>
+<script src="../src/index.js"></script>
 </body>
 </html>

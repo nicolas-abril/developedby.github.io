@@ -17,6 +17,33 @@ This project uses a custom Python script (`build.py`) to generate a static websi
 - **Adjusts asset paths:**
   - Ensures all links and asset references (CSS, JS, etc.) are correct for both main pages and blog pages.
 
+## Pages, templates and settings
+
+- `docs/index.html` is the home page: just the name, the nav and the crow. It is built from `docs/src/home_template.html` and has no body file. Clicking the name goes to the about page.
+- `about`, `blog`, `projects`, `contact` and `thanks` are built from `content/<page>_body.html` inside `docs/src/page_template.html`.
+- Shared pieces (head, nav links, crow) live in `docs/src/partials/` and are inserted with `{{head}}`, `{{nav_links}}`, `{{crow}}`.
+- The Discord profile link, the contact form email and the site URL are set in the `SITE` dict at the top of `build.py`; use `{{discord_url}}`, `{{contact_email}}` or `{{site_url}}` in any page.
+- The contact form posts to [FormSubmit](https://formsubmit.co), which works with plain HTML. The first message sent triggers a confirmation email to the target address.
+
+### No-JavaScript rule
+
+The site must keep working with JavaScript disabled. Without JS the theme follows the system setting (the toggle is hidden), the crow's "Caw!" bubble still appears (it is pure CSS), and the contact form is a normal HTML form. JS only adds the theme toggle and the crow's extras.
+
+### The crow
+
+- The crow is an inline SVG puppet (`docs/src/partials/crow.html`): body, head, folded wing, flying wing and two legs, drawn after the Font Awesome crow; the lower half of the beak opens. Without JS it is a still crow, and its "Caw!" bubble shows on hover and once after load.
+- `docs/src/crow.js` animates it frame by frame:
+  - home: flies in from the corner, lands by "nicolas.", picks up the dot, carries it below the nav, drops it, caws, then pecks at it, looks around, preens or scratches;
+  - other pages: lives in the bottom-left corner (preens, hops, turns, pecks the ground, scratches, caws);
+  - about: perches on the photo frame; blog: stands left of the last post and now and then jumps to the post above or below;
+  - projects: flies to the footer and pecks the letters of "Gabriel Vérité" and "Nicolas Abril" (one name, then the other, in a random order), knocking some down; it only stands on letters still there, pecks while hovering when it must, and goes back to its corner once every letter is down;
+  - contact: stands by the Send button pecking it, and sometimes flies to the top edge of the message box to peck the text, now and then eating a letter (it becomes a space; never while the visitor is typing);
+  - between pages it flies from where it was on the previous page (position kept in `sessionStorage` for a few seconds).
+- When replacing `docs/src/sounds/caw.mp3`, bump the `?v=` number in `crow.js` so browsers don't keep the old file cached.
+- Clicking the crow makes it caw (bubble, open beak and `docs/src/sounds/caw.mp3`) as soon as it finishes its current move. On its own, the home crow caws with sound once after putting the dot down; browsers may block that sound until the visitor has clicked or pressed a key.
+- With "reduce motion" turned on in the system, the crow stays still.
+- The about page has a photo box (`content/about_body.html`); replace the placeholder with an `<img>` to add the photo.
+
 ## How are the *_body.html files processed?
 
 - Each main page (index, blog, projects) has a corresponding *_body.html file in the `content/` directory.

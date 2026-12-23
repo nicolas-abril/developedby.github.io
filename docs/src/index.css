@@ -85,6 +85,19 @@ body {
   overflow-x: hidden;
   background-color: var(--background-color);
 }
+/* Footer always at the bottom of the window, even on short pages. */
+body:not(.home) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+body:not(.home) > * {
+  flex-shrink: 0;
+}
+.site-footer {
+  margin-top: auto !important;
+  padding-top: 2em;
+}
 
 @media screen and (max-width: 480px) {
   :root {
@@ -492,6 +505,8 @@ label input {
 */
 .main-nav {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--line-height) 4ch;
   justify-content: space-between;
   align-items: center;
   width: 100%;
@@ -516,6 +531,7 @@ label input {
 }
 .nav-left a {
   text-decoration: none;
+  view-transition-name: site-name;
 }
 
 .nav-right {
@@ -700,12 +716,355 @@ label input {
   text-decoration: none;
 }
 
-#crow-tooltip {
-  color: var(--text-color) !important;
-  background: var(--background-color) !important;
-  border-radius: 6px;
-  padding: 2px 6px;
-  font-size: 0.6em;
+/* --- No-JS fallbacks ---------------------------------------------------- */
+/* Without JS the theme follows the system and the toggle (which needs JS) is hidden. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.js) {
+    --text-color: #c299fc;
+    --text-color-alt: #a259e6;
+    --background-color: #000000;
+    --background-color-alt: #1a0025;
+  }
+}
+:root:not(.js) #theme-toggle {
+  display: none;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
-  transition: opacity 0.2s;
+  border: 0;
+}
+
+/* --- Crow ----------------------------------------------------------------- */
+/* Without JS the crow stands still and its bubble is CSS-only: it shows on
+   hover/focus and once, --caw-delay after load. With JS, crow.js animates it
+   (class .actor) and shows the bubble (class .cawing) whenever it caws. */
+.crow-corner {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 1000;
+  width: 1.25em;
+  height: 1em;
+  font-size: 2.6em;
+  margin: 0;
+  --caw-delay: 0.2s;
+}
+.crow {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  width: 1.25em;
+  height: 1em;
+  cursor: pointer;
+  margin: 0;
+  outline: none;
+}
+.crow.actor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1001;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.crow-pending .crow {
+  visibility: hidden;
+}
+.crow-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: visible;
+  fill: currentColor;
+  color: var(--text-color);
+}
+.crow-eye {
+  fill: var(--background-color);
+}
+.crow-wing {
+  display: none;
+}
+.crow:not(.actor) .crow-svg {
+  transition: transform 0.15s;
+}
+.crow:not(.actor):hover .crow-svg,
+.crow:not(.actor):focus-visible .crow-svg {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+.crow-bubble {
+  position: absolute;
+  left: 120%;
+  bottom: 50%;
+  transform: translateY(50%);
+  margin: 0;
+  padding: 2px 8px;
+  border: var(--border-thickness) solid var(--text-color);
+  border-radius: 6px;
+  color: var(--text-color);
+  background: var(--background-color);
+  font-size: 0.45em;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s, visibility 0.2s;
+  animation: caw-once 1.5s ease var(--caw-delay, 2s) 1 both;
+}
+.js .crow-bubble {
+  animation: none;
+}
+/* little tail pointing at the crow */
+.crow-bubble::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 4px solid transparent;
+  border-right-color: var(--text-color);
+}
+/* Without JS the bubble also shows on hover/focus; with JS only when it caws. */
+:root:not(.js) .crow:hover .crow-bubble,
+:root:not(.js) .crow:focus-visible .crow-bubble,
+.crow.cawing .crow-bubble {
+  /* !important beats the animation without restarting it on mouse leave */
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+@keyframes caw-once {
+  0%   { opacity: 0; visibility: visible; }
+  12%  { opacity: 1; visibility: visible; }
+  85%  { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+/* The dot of "nicolas." once the crow picks it up (made by crow.js). */
+.dot-token {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1002;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--text-color);
+  pointer-events: none;
+}
+
+/* Projects page: the names in the footer, one letter per span (made by crow.js). */
+.name-letter {
+  display: inline-block;
+  margin: 0;
+}
+.falling-letter {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1002;
+  margin: 0;
+  color: var(--text-color);
+  pointer-events: none;
+  white-space: pre;
+}
+
+/* A letter the crow pecked out of the contact message. */
+.letter-token {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1002;
+  margin: 0;
+  color: var(--text-color);
+  pointer-events: none;
+  white-space: pre;
+}
+.contact-form button.pecked {
+  transform: translate(-2px, 1px);
+}
+
+/* Page changes: a short cross-fade, and "nicolas" slides into the nav (CSS
+   view transitions, where supported). The crow's own flight is in crow.js. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(site-name) {
+  animation-duration: 0.5s;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  .crow-bubble, .crow-svg { transition: none; }
+}
+
+/* --- Photo on the about page ---------------------------------------------- */
+.photo-frame {
+  float: right;
+  width: 190px;
+  aspect-ratio: 4 / 5;
+  margin: 0 0 var(--line-height) 2ch;
+  padding: 6px;
+  border: 6px double var(--text-color);
+  background: var(--background-color);
+}
+.photo-frame img,
+.photo-placeholder {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+}
+.photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1ch;
+  background: var(--background-color-alt);
+  color: var(--text-color-alt);
+  font-size: 0.9rem;
+}
+@media (max-width: 600px) {
+  /* On phones there is no free margin: the corner crow sits under the
+     footer instead of floating over the text. */
+  .crow-corner {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    font-size: 2em;
+    margin: 0.4em 0 0.6em 12px;
+  }
+  .photo-frame {
+    float: none;
+    margin: 0 auto var(--line-height);
+  }
+}
+
+/* --- Home ----------------------------------------------------------------- */
+body.home {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.home-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: calc(var(--line-height) * 1.5);
+  margin: 0;
+}
+.home-hero > * {
+  margin: 0;
+}
+.home-name {
+  font-size: clamp(2.5rem, 12vw, 5rem);
+  line-height: 1.1;
+  text-transform: none;
+}
+.home-name a {
+  text-decoration: none;
+  view-transition-name: site-name;
+}
+.home-dot {
+  display: inline-block;
+  margin: 0;
+}
+.home-dot.eaten {
+  visibility: hidden;
+}
+.home-hero > .crow-center {
+  margin-top: calc(var(--line-height) * 1.5);
+}
+.home-name a:hover,
+.home-name a:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-thickness);
+}
+.home-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1ch 2.5ch;
+  font-size: 1.1rem;
+}
+.home-nav > *,
+.home-nav * {
+  margin: 0;
+}
+.home-nav a {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.home-nav a:hover {
+  text-decoration: underline;
+}
+.home-nav #theme-toggle {
+  margin-left: 0;
+}
+.crow-center {
+  width: 1.25em;
+  height: 1em;
+  font-size: 4.2em;
+  margin-top: var(--line-height);
+  --caw-delay: 2s;
+}
+/* let the crow fly in from outside the narrow column */
+html:has(body.home) {
+  overflow-x: clip;
+}
+body.home {
+  max-width: none;
+  overflow: visible;
+}
+
+/* --- Contact form --------------------------------------------------------- */
+.contact-form {
+  display: flex;
+  flex-direction: column;
+}
+.contact-form > * {
+  margin-top: 0;
+}
+.contact-form label {
+  margin-top: var(--line-height);
+}
+.contact-form input,
+.contact-form textarea {
+  width: 100%;
+  margin-top: calc(var(--line-height) / 4);
+}
+.contact-form textarea {
+  height: auto;
+  min-height: calc(var(--line-height) * 8);
+  resize: vertical;
+  line-height: var(--line-height);
+}
+.contact-form button {
+  align-self: flex-start;
+  margin-top: calc(var(--line-height) * 1.5);
+}
+textarea:focus {
+  --border-thickness: 3px;
+  outline: none;
 }
