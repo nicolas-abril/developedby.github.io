@@ -25,7 +25,7 @@
   // inside that very click. So every click/tap/key press resumes a Web Audio
   // context (and plays one silent sample in it); once running, the context can
   // play the caw at any later moment, e.g. when the crow finishes a move.
-  const soundUrl = new URL('sounds/caw.mp3?v=4', document.currentScript.src).href; // bump v when the file changes
+  const soundUrl = new URL('sounds/caw.mp3?v=5', document.currentScript.src).href; // bump v when the file changes
   const AC = window.AudioContext || window.webkitAudioContext;
   let actx = null, cawBuffer = null, cawLoad = null, soundPlayed = false;
   function unlockSound() {
@@ -232,7 +232,10 @@
         // together with that thing. Perched in the fixed corner, or before it
         // perches anywhere, it is placed in viewport coordinates.
         if (P.anchor) pinned = !!(P.anchor.fixed && P.anchor.fixed());
-        const sx = pinned ? 0 : window.scrollX, sy = pinned ? 0 : window.scrollY;
+        // (The stage may not sit at the page's origin: <body> is centered and
+        // positioned, so measure where it is.)
+        let sx = 0, sy = 0;
+        if (!pinned) { const o = el.parentElement.getBoundingClientRect(); sx = -o.left; sy = -o.top; }
         el.style.position = pinned ? 'fixed' : 'absolute';
         el.style.transform = `translate(${P.x - P.s * FEET[0] + sx}px, ${P.y - P.s * FEET[1] + sy}px) scale(${k})`;
         parts.pose.setAttribute('transform', mstr(poseM()));
@@ -385,9 +388,12 @@
 
   // withSound: true = only if no caw sound played yet on this page, 'always' = yes.
   async function caw(c, withSound) {
+    // caw.mp3 starts with 0.4 s of near-silence: some audio outputs (Bluetooth,
+    // power-saving sound cards) take that long to wake up and would swallow a
+    // short sound. So the sound starts first and the beak opens on the caw.
+    if (withSound) { playSound(withSound === 'always'); await sleep(280); }
     await to(c, { head: -24, rot: c.P.face * -5, jaw: 34 }, 140, ease.out);
     say(c.el, 'Caw!');
-    if (withSound) playSound(withSound === 'always');
     await sleep(420);
     await to(c, { jaw: 0 }, 140);
     await to(c, { head: 0, rot: 0 }, 260);
